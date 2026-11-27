@@ -2,6 +2,7 @@ package com.horneando.facturas;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 /** Una factura simplificada ya interpretada. Los importes en 0 significan "no aplica". */
 public record Factura(
@@ -14,7 +15,8 @@ public record Factura(
         BigDecimal total0,
         String formacion,     // "/", "Suscripción online", "Curso presencial"
         String canal,         // mostrador, Stripe, Stripe - Woocommerce, Bizum
-        String detalles) {
+        String detalles,
+        List<String> avisos) { // cosas raras a revisar (la factura SÍ se incluye)
 
     /** Numero final del ID (2026-08-1-24 -> 24), para ordenar. */
     public int ordenId() {

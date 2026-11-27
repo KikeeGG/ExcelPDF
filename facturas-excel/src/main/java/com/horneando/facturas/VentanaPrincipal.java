@@ -81,9 +81,16 @@ public class VentanaPrincipal extends JFrame {
             sb.append("Del ").append(facturas.get(0).id()).append(" al ")
               .append(facturas.get(facturas.size() - 1).id()).append("\n");
         }
-        if (!res.avisos().isEmpty()) {
-            sb.append("\nAVISOS (revisa estas facturas, no se han incluido):\n");
-            res.avisos().forEach(a -> sb.append("  - ").append(a).append("\n"));
+        if (!res.excluidas().isEmpty()) {
+            sb.append("\nNO INCLUIDAS en el Excel (no se han podido leer):\n");
+            res.excluidas().forEach(a -> sb.append("  - ").append(a).append("\n"));
+        }
+        if (!res.revisar().isEmpty()) {
+            sb.append("\nREVISAR (sí están en el Excel, pero hay algo raro):\n");
+            res.revisar().forEach(a -> sb.append("  - ").append(a).append("\n"));
+        }
+        if (res.excluidas().isEmpty() && res.revisar().isEmpty() && !facturas.isEmpty()) {
+            sb.append("\nSin avisos.\n");
         }
         log.setText(sb.toString());
         btnGenerar.setEnabled(!facturas.isEmpty());

@@ -26,7 +26,8 @@ public class App {
         }
 
         Procesador.Resultado res = Procesador.leer(entradas);
-        res.avisos().forEach(a -> System.err.println("AVISO: " + a));
+        res.excluidas().forEach(a -> System.err.println("NO INCLUIDA: " + a));
+        res.revisar().forEach(a -> System.err.println("REVISAR: " + a));
         if (res.facturas().isEmpty()) {
             System.err.println("No se leyó ninguna factura.");
             System.exit(1);
