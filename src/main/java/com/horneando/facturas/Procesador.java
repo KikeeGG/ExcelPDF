@@ -119,6 +119,15 @@ public class Procesador {
                 .max(Comparator.comparingInt(Procesador::numeroDeFs)).orElse(null);
     }
 
+    /** true si 'esperado' es el primer Nº FS del lote: texto completo ("2026-1-FS-1041") o solo el numero ("1041"). */
+    public static boolean coincideConPrimerFs(List<Factura> facturas, String esperado) {
+        String primero = primerFs(facturas);
+        if (primero == null || esperado == null) return false;
+        esperado = esperado.trim();
+        if (esperado.matches("\\d+")) return numeroDeFs(primero) == Integer.parseInt(esperado);
+        return esperado.equals(primero);
+    }
+
     /** "2026-1-FS-1040" -> "2026-1-FS-1041". */
     public static String siguienteFs(String fs) {
         Matcher m = FS_NUM.matcher(fs);
