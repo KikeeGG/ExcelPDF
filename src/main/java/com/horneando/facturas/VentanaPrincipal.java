@@ -7,6 +7,7 @@ import java.io.File;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
+import java.util.prefs.Preferences;
 
 /** Ventana sencilla: elegir carpeta o PDFs, revisar el resumen y generar el Excel. */
 public class VentanaPrincipal extends JFrame {
@@ -16,6 +17,12 @@ public class VentanaPrincipal extends JFrame {
     private final JButton btnGenerar = new JButton("2. Generar Excel…");
     private List<Factura> facturas = List.of();
     private File ultimaCarpeta;
+
+    // Nº FS con el que DEBE empezar el Excel (el siguiente al ultimo del mes anterior). Se recuerda entre sesiones.
+    private static final String CLAVE_FS = "fsEsperado";
+    private static final String FS_INICIAL = "2026-1-FS-1041"; // agosto 2026 termino en 2026-1-FS-1040
+    private final Preferences prefs = Preferences.userNodeForPackage(VentanaPrincipal.class);
+    private final JTextField txtFsEsperado = new JTextField(prefs.get(CLAVE_FS, FS_INICIAL), 16);
 
     public VentanaPrincipal() {
         super("Facturas a Excel");
@@ -33,7 +40,16 @@ public class VentanaPrincipal extends JFrame {
         botones.add(btnElegir);
         botones.add(btnGenerar);
 
-        add(botones, BorderLayout.NORTH);
+        JPanel filaFs = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        filaFs.add(new JLabel("Nº FS con el que debe empezar este Excel:"));
+        filaFs.add(txtFsEsperado);
+        filaFs.add(new JLabel("(vacío = no comprobar)"));
+
+        JPanel norte = new JPanel(new GridLayout(2, 1));
+        norte.add(botones);
+        norte.add(filaFs);
+
+        add(norte, BorderLayout.NORTH);
         add(new JScrollPane(log), BorderLayout.CENTER);
         setSize(720, 460);
         setLocationRelativeTo(null);
@@ -80,6 +96,17 @@ public class VentanaPrincipal extends JFrame {
             sb.append("Total importe:   ").append(total).append(" €\n");
             sb.append("Del ").append(facturas.get(0).id()).append(" al ")
               .append(facturas.get(facturas.size() - 1).id()).append("\n");
+            sb.append("Nº FS:           ").append(Procesador.primerFs(facturas)).append(" a ")
+              .append(Procesador.ultimoFs(facturas)).append("\n");
+            String esperado = txtFsEsperado.getText().trim();
+            if (esperado.isEmpty()) {
+                sb.append("Comprobación del primer Nº FS: desactivada\n");
+            } else if (esperado.equals(Procesador.primerFs(facturas))) {
+                sb.append("Primer Nº FS: OK, empieza en ").append(esperado).append(" como se esperaba\n");
+            } else {
+                sb.append("¡ATENCIÓN! El primer Nº FS es ").append(Procesador.primerFs(facturas))
+                  .append(" y se esperaba ").append(esperado).append("\n");
+            }
         }
         if (!res.excluidas().isEmpty()) {
             sb.append("\nNO INCLUIDAS en el Excel (no se han podido leer):\n");
@@ -97,6 +124,16 @@ public class VentanaPrincipal extends JFrame {
     }
 
     private void generar() {
+        String esperado = txtFsEsperado.getText().trim();
+        String primero = Procesador.primerFs(facturas);
+        if (!esperado.isEmpty() && !esperado.equals(primero)) {
+            int r = JOptionPane.showConfirmDialog(this,
+                    "El Excel empezaría en " + primero + " pero debería empezar en " + esperado + ".\n"
+                    + "Puede que falten facturas del principio del mes, o que sobren del mes anterior.\n\n"
+                    + "¿Generar el Excel igualmente?",
+                    "El primer Nº FS no coincide", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (r != JOptionPane.YES_OPTION) return;
+        }
         JFileChooser fc = new JFileChooser(ultimaCarpeta);
         fc.setDialogTitle("Guardar Excel");
         fc.setSelectedFile(new File(ultimaCarpeta, ExcelWriter.nombreSugerido(facturas)));
@@ -114,6 +151,10 @@ public class VentanaPrincipal extends JFrame {
         try {
             ExcelWriter.escribir(facturas, destino);
             log.append("\nExcel guardado en:\n  " + destino.getAbsolutePath() + "\n");
+            String siguiente = Procesador.siguienteFs(Procesador.ultimoFs(facturas));
+            prefs.put(CLAVE_FS, siguiente);
+            txtFsEsperado.setText(siguiente);
+            log.append("El próximo mes debe empezar en " + siguiente + " (ya está puesto arriba).\n");
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this,
                     "No se pudo guardar el Excel.\n¿Está abierto en Excel? Ciérralo e inténtalo de nuevo.\n\n" + ex.getMessage(),

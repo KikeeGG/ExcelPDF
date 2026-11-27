@@ -107,6 +107,31 @@ public class Procesador {
         return r;
     }
 
+    /** Nº FS con el numero mas bajo del lote, p. ej. "2026-1-FS-1041" (null si no hay facturas). */
+    public static String primerFs(List<Factura> facturas) {
+        return facturas.stream().map(Factura::numeroFs).filter(x -> FS_NUM.matcher(x).matches())
+                .min(Comparator.comparingInt(Procesador::numeroDeFs)).orElse(null);
+    }
+
+    /** Nº FS con el numero mas alto del lote (null si no hay facturas). */
+    public static String ultimoFs(List<Factura> facturas) {
+        return facturas.stream().map(Factura::numeroFs).filter(x -> FS_NUM.matcher(x).matches())
+                .max(Comparator.comparingInt(Procesador::numeroDeFs)).orElse(null);
+    }
+
+    /** "2026-1-FS-1040" -> "2026-1-FS-1041". */
+    public static String siguienteFs(String fs) {
+        Matcher m = FS_NUM.matcher(fs);
+        if (!m.matches()) throw new IllegalArgumentException("Nº FS no reconocido: " + fs);
+        return m.group(1) + (Integer.parseInt(m.group(2)) + 1);
+    }
+
+    private static int numeroDeFs(String fs) {
+        Matcher m = FS_NUM.matcher(fs);
+        m.matches();
+        return Integer.parseInt(m.group(2));
+    }
+
     private static void agrupar(Map<String, TreeSet<Integer>> mapa, String id, String sep) {
         int i = id.lastIndexOf(sep);
         mapa.computeIfAbsent(id.substring(0, i), k -> new TreeSet<>()).add(Integer.parseInt(id.substring(i + 1)));
