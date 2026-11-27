@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -48,7 +50,10 @@ public class FacturaParser {
     private static final Pattern PALABRAS_FORMACION =
             Pattern.compile("\\b(curso|taller|clase|clases|masterclass|workshop|formacion|online)\\b");
 
-    private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    // STRICT: una fecha imposible como 31/02/2026 se rechaza en lugar de convertirse en 28/02
+    private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
+    private static final Pattern FORMATO_FS = Pattern.compile("\\d{4}-\\d+-[A-Za-z]+-\\d+");
+    private static final Pattern LINEA_IMPORTE = Pattern.compile("Importe\\s*:[^\\r\\n]*");
 
     /** Interpreta una factura. Lanza IllegalArgumentException si no se puede interpretar. */
     public static Factura parsear(String texto) {
@@ -57,8 +62,23 @@ public class FacturaParser {
 
         comprobarTipoDocumento(texto);
         String fs = obligatorio(FS, texto, "número de factura (SIMPLIFICADA ...)");
-        LocalDate fecha = LocalDate.parse(obligatorio(FECHA, texto, "fecha"), FMT);
+        if (!FORMATO_FS.matcher(fs).matches()) {
+            throw new IllegalArgumentException("número de factura con formato no reconocido: «" + fs + "»");
+        }
+        String textoFecha = obligatorio(FECHA, texto, "fecha");
+        LocalDate fecha;
+        try {
+            fecha = LocalDate.parse(textoFecha, FMT);
+        } catch (DateTimeParseException ex) {
+            throw new IllegalArgumentException("fecha no válida: «" + textoFecha + "»");
+        }
         String id = obligatorio(ID, texto, "ID");
+        if (!IMPORTE.matcher(texto).find()) {
+            Matcher linea = LINEA_IMPORTE.matcher(texto);
+            throw new IllegalArgumentException(linea.find()
+                    ? "importe con formato no reconocido: «" + linea.group().trim() + "» (¿separador de miles?)"
+                    : "no se encontró importe");
+        }
         BigDecimal importe = dec(obligatorio(IMPORTE, texto, "importe"));
 
         comprobarIvaContemplado(texto);

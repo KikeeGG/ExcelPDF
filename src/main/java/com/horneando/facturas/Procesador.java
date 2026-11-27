@@ -49,11 +49,24 @@ public class Procesador {
 
         List<Factura> facturas = new ArrayList<>();
         Set<String> ids = new HashSet<>();
+        Set<String> fsVistos = new HashSet<>();
+        Set<String> rutas = new HashSet<>();
         for (File pdf : pdfs) {
+            // Si se elige una carpeta y una subcarpeta (o el mismo fichero dos veces) no se lee dos veces
+            try {
+                if (!rutas.add(pdf.getCanonicalPath())) continue;
+            } catch (IOException ex) {
+                // si no se puede resolver la ruta, se lee igualmente
+            }
             try {
                 Factura f = FacturaParser.parsear(PdfLector.leerTexto(pdf));
                 if (!ids.add(f.id())) {
                     excluidas.add(pdf.getName() + ": el ID " + f.id() + " está repetido, se ignora.");
+                    continue;
+                }
+                if (!fsVistos.add(f.numeroFs())) {
+                    excluidas.add(pdf.getName() + ": el Nº FS " + f.numeroFs() + " ya está en otra factura, se ignora.");
+                    ids.remove(f.id());
                     continue;
                 }
                 facturas.add(f);
@@ -100,7 +113,7 @@ public class Procesador {
         if (meses.size() > 1) {
             List<String> partes = new ArrayList<>();
             meses.forEach((ym, n) -> partes.add(
-                    ym.getMonth().getDisplayName(TextStyle.FULL, new Locale("es")) + " " + ym.getYear() + ": " + n));
+                    ym.getMonth().getDisplayName(TextStyle.FULL, Locale.forLanguageTag("es")) + " " + ym.getYear() + ": " + n));
             r.add("Hay facturas de varios meses (" + String.join(", ", partes)
                     + "). El Excel se nombra con el mes más frecuente.");
         }

@@ -1,6 +1,8 @@
 package com.horneando.facturas;
 
 import javax.swing.*;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
 import java.io.File;
@@ -19,6 +21,7 @@ public class VentanaPrincipal extends JFrame {
 
     // Nº FS del primer PDF del mes: se escribe a mano cada vez (no se guarda nada entre sesiones)
     private final JTextField txtFsEsperado = new JTextField(16);
+    private Procesador.Resultado ultimoResultado; // para refrescar el resumen al escribir el Nº FS
 
     public VentanaPrincipal() {
         super("Facturas a Excel");
@@ -35,6 +38,13 @@ public class VentanaPrincipal extends JFrame {
         JPanel botones = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
         botones.add(btnElegir);
         botones.add(btnGenerar);
+
+        txtFsEsperado.getDocument().addDocumentListener(new DocumentListener() {
+            private void refrescar() { if (ultimoResultado != null) mostrar(ultimoResultado); }
+            @Override public void insertUpdate(DocumentEvent e) { refrescar(); }
+            @Override public void removeUpdate(DocumentEvent e) { refrescar(); }
+            @Override public void changedUpdate(DocumentEvent e) { refrescar(); }
+        });
 
         JPanel filaFs = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         filaFs.add(new JLabel("Nº FS del primer PDF del mes:"));
@@ -60,17 +70,20 @@ public class VentanaPrincipal extends JFrame {
         if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
 
         List<File> sel = Arrays.asList(fc.getSelectedFiles());
+        if (sel.isEmpty() && fc.getSelectedFile() != null) sel = List.of(fc.getSelectedFile()); // si se escribió la ruta a mano
+        final List<File> seleccion = sel;
         if (!sel.isEmpty()) {
             File primero = sel.get(0);
             ultimaCarpeta = primero.isDirectory() ? primero : primero.getParentFile();
         }
         btnElegir.setEnabled(false);
         btnGenerar.setEnabled(false);
+        ultimoResultado = null;
         log.setText("Leyendo facturas…\n");
 
         new SwingWorker<Procesador.Resultado, Void>() {
             @Override protected Procesador.Resultado doInBackground() {
-                return Procesador.leer(sel);
+                return Procesador.leer(seleccion);
             }
             @Override protected void done() {
                 btnElegir.setEnabled(true);
@@ -84,6 +97,7 @@ public class VentanaPrincipal extends JFrame {
     }
 
     private void mostrar(Procesador.Resultado res) {
+        ultimoResultado = res;
         facturas = res.facturas();
         StringBuilder sb = new StringBuilder();
         sb.append("Facturas leídas: ").append(facturas.size()).append("\n");
@@ -155,8 +169,11 @@ public class VentanaPrincipal extends JFrame {
         try {
             ExcelWriter.escribir(facturas, destino);
             log.append("\nExcel guardado en:\n  " + destino.getAbsolutePath() + "\n");
-            log.append("Último Nº FS de este Excel: " + Procesador.ultimoFs(facturas)
-                    + ". El mes siguiente debería empezar en " + Procesador.siguienteFs(Procesador.ultimoFs(facturas)) + ".\n");
+            String ultimo = Procesador.ultimoFs(facturas);
+            if (ultimo != null) {
+                log.append("Último Nº FS de este Excel: " + ultimo
+                        + ". El mes siguiente debería empezar en " + Procesador.siguienteFs(ultimo) + ".\n");
+            }
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this,
                     "No se pudo guardar el Excel.\n¿Está abierto en Excel? Ciérralo e inténtalo de nuevo.\n\n" + ex.getMessage(),
