@@ -21,7 +21,6 @@
             <artifactId>pdfbox</artifactId>
             <version>3.0.3</version>
         </dependency>
-        <!-- Escritura de Excel (.xls, mismo formato que tu plantilla) -->
         <dependency>
             <groupId>org.apache.poi</groupId>
             <artifactId>poi</artifactId>

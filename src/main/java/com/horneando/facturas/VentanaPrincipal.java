@@ -24,7 +24,7 @@ public class VentanaPrincipal extends JFrame {
     private Procesador.Resultado ultimoResultado; // para refrescar el resumen al escribir el Nº FS
 
     public VentanaPrincipal() {
-        super("Facturas a Excel");
+        super("Facturas Robertini");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
         log.setEditable(false);
