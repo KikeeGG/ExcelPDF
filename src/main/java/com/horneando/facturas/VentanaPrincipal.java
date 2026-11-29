@@ -27,6 +27,10 @@ public class VentanaPrincipal extends JFrame {
         super("Facturas Robertini");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
+        // Logo de la ventana: src/main/resources/icono.png
+        java.net.URL icono = getClass().getResource("/icono.png");
+        if (icono != null) setIconImage(new ImageIcon(icono).getImage());
+
         log.setEditable(false);
         log.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
         log.setText("Elige la carpeta con las facturas (o varios PDFs).\n");
