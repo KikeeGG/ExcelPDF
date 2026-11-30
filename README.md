@@ -17,7 +17,10 @@ Genera `target/facturas-excel-1.0.0.jar` (incluye las librerías). Prueba: `java
 Con el `.jar` ya generado, ejecuta `packaging\crear-exe.bat` (doble clic o desde la terminal del proyecto).
 Crea la carpeta `dist\FacturasExcel` con `FacturasExcel.exe`, el logo y su propio Java incluido: no hace falta tener Java instalado.
 Para repartirlo, comprime esa carpeta en un `.zip`.
-Un instalador (`--type exe`) necesita además WiX Toolset; no es necesario para el portfolio.
+
+## Crear un instalador (opcional)
+Instala [WiX Toolset 3.14](https://github.com/wixtoolset/wix3/releases) (`wix314.exe`), reabre la terminal y ejecuta `packaging\crear-instalador.bat`.
+Crea `dist\FacturasExcel-1.0.0.exe`: instala sin permisos de administrador, añade acceso directo en el Escritorio y en el menú Inicio, y las versiones futuras actualizan la anterior.
 
 ## Avisos
 La ventana separa dos listas:
