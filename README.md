@@ -10,13 +10,14 @@ Necesitas JDK 17 o superior.
 Ejecuta la clase `com.horneando.facturas.App` (abre la ventana).
 
 ## Crear el .jar
-    mvn clean package
+En IntelliJ: pestaña Maven (derecha) > Lifecycle > `clean` y luego `package`.
 Genera `target/facturas-excel-1.0.0.jar` (incluye las librerías). Prueba: `java -jar target/facturas-excel-1.0.0.jar`
 
-## Crear el .exe (en Windows, con JDK 17+; para --type exe hace falta WiX Toolset 3.x o superior)
-    jpackage --type app-image --name FacturasExcel --input target ^
-      --main-jar facturas-excel-1.0.0.jar --main-class com.horneando.facturas.App --win-console
-Usa `--type exe` en lugar de `app-image` si quieres un instalador. Sin `--win-console` no abre consola negra.
+## Crear el .exe (Windows, JDK 17 o superior)
+Con el `.jar` ya generado, ejecuta `packaging\crear-exe.bat` (doble clic o desde la terminal del proyecto).
+Crea la carpeta `dist\FacturasExcel` con `FacturasExcel.exe`, el logo y su propio Java incluido: no hace falta tener Java instalado.
+Para repartirlo, comprime esa carpeta en un `.zip`.
+Un instalador (`--type exe`) necesita además WiX Toolset; no es necesario para el portfolio.
 
 ## Avisos
 La ventana separa dos listas:

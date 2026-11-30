@@ -10,3 +10,4 @@ out/
 *.xlsx
 *.zip
 *.rar
+dist/
